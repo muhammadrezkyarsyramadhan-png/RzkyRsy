@@ -33,6 +33,8 @@ document.addEventListener('DOMContentLoaded', () => {
       card.dataset.role = project.role;
       card.dataset.tech = project.tech.join(',');
       card.dataset.images = project.imgs.map(image => `library/${image}`).join(',');
+      card.dataset.live = project.live || '';
+      card.dataset.source = project.source || '';
       card.dataset.reveal = '';
       card.dataset.revealDelay = String(Math.min(index + 1, 4));
 
@@ -77,10 +79,34 @@ document.addEventListener('DOMContentLoaded', () => {
       detailButton.className = 'btn btn-ghost btn-sm';
       detailButton.dataset.openDetail = '';
       detailButton.textContent = 'Lihat Detail';
-      const linkNote = document.createElement('span');
-      linkNote.className = 'link-note';
-      linkNote.textContent = 'Belum tersedia secara publik';
-      links.append(detailButton, linkNote);
+      links.appendChild(detailButton);
+
+      if (project.live) {
+        const liveButton = document.createElement('a');
+        liveButton.href = project.live;
+        liveButton.target = '_blank';
+        liveButton.rel = 'noopener';
+        liveButton.className = 'btn btn-primary btn-sm';
+        liveButton.textContent = 'Live Demo';
+        links.appendChild(liveButton);
+      }
+
+      if (project.source) {
+        const sourceButton = document.createElement('a');
+        sourceButton.href = project.source;
+        sourceButton.target = '_blank';
+        sourceButton.rel = 'noopener';
+        sourceButton.className = 'btn btn-outline btn-sm';
+        sourceButton.textContent = 'Source Code';
+        links.appendChild(sourceButton);
+      }
+
+      if (!project.live && !project.source) {
+        const linkNote = document.createElement('span');
+        linkNote.className = 'link-note';
+        linkNote.textContent = 'Belum tersedia secara publik';
+        links.appendChild(linkNote);
+      }
       body.append(titleRow, description, techBadges, links);
       card.append(media, body);
       return card;

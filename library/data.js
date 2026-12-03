@@ -112,7 +112,8 @@ window.LIBRARY = {
       imgLabels: ['Desktop'],
       desc: 'Aplikasi interaktif untuk mengacak nama menggunakan wheel atau membagi peserta ke dalam kelompok.',
       role: 'Merancang antarmuka dan interaksi pengacakan.',
-      tech: ['HTML', 'CSS', 'JavaScript']
+      tech: ['HTML', 'CSS', 'JavaScript'],
+      live: 'https://muhammadrezkyarsyramadhan-png.github.io/Acakin/'
     },
     {
       id: 'ebooks',
