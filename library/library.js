@@ -66,13 +66,17 @@
 
   function render() {
     const items = sets[state.tab];
-    const cats = [...new Set(items.map((x) => x.category))];
-    if (state.filter !== 'all' && !cats.includes(state.filter)) state.filter = 'all';
+    const isCert = state.tab === 'sertifikat';
+    const cats = isCert ? [...new Set(items.map((x) => x.category))] : [];
+    if (!isCert || (state.filter !== 'all' && !cats.includes(state.filter))) state.filter = 'all';
 
-    chips.innerHTML = ['all', ...cats].map((c) => {
-      const n = c === 'all' ? items.length : items.filter((x) => x.category === c).length;
-      return `<button class="filter-btn${state.filter === c ? ' active' : ''}" type="button" data-cat="${c}">${c === 'all' ? 'Semua' : c} (${n})</button>`;
-    }).join('');
+    chips.hidden = !isCert;
+    chips.innerHTML = isCert
+      ? ['all', ...cats].map((c) => {
+          const n = c === 'all' ? items.length : items.filter((x) => x.category === c).length;
+          return `<button class="filter-btn${state.filter === c ? ' active' : ''}" type="button" data-cat="${c}">${c === 'all' ? 'Semua' : c} (${n})</button>`;
+        }).join('')
+      : '';
 
     const q = state.q.trim().toLowerCase();
     list = items.filter((x) => (state.filter === 'all' || x.category === state.filter) && (!q || matches(x, q)));
@@ -106,7 +110,8 @@
   function show(i) {
     cursor = (i + list.length) % list.length; imgIdx = 0;
     const it = list[cursor], isCert = state.tab === 'sertifikat';
-    $('#vCat').textContent = it.category;
+    $('#vCat').textContent = isCert ? it.category : '';
+    $('#vCat').hidden = !isCert;
     $('#vTitle').textContent = it.title;
     $('#vIssuer').textContent = it.issuer;
     $('#vDesc').textContent = it.desc;

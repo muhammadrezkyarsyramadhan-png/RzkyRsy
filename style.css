@@ -1232,6 +1232,13 @@ section {
   gap: 14px;
 }
 
+.project-count-label {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
 .filter-bar {
   display: flex;
   flex-wrap: wrap;

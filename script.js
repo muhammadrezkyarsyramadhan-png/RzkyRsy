@@ -9,27 +9,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   /* ---------- Projects (Featured Spotlight + Browser Mockup from library/data.js) ---------- */
   const projectGrid = document.getElementById('projectGrid');
-  const projectFilters = document.getElementById('projectFilters');
 
-  if (projectGrid && projectFilters && window.LIBRARY) {
+  if (projectGrid && window.LIBRARY) {
     const rawProjects = window.LIBRARY.projects;
     const featuredIdx = rawProjects.findIndex((p) => Boolean(p.live));
     const orderedProjects = featuredIdx > 0
       ? [rawProjects[featuredIdx], ...rawProjects.slice(0, featuredIdx), ...rawProjects.slice(featuredIdx + 1)]
       : rawProjects;
-
-    const categories = [...new Set(orderedProjects.map((p) => p.category))];
-
-    projectFilters.replaceChildren();
-    ['all', ...categories].forEach((category) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'filter-btn';
-      btn.dataset.filter = category;
-      btn.textContent = category === 'all' ? 'All' : category;
-      if (category === 'all') btn.classList.add('active');
-      projectFilters.appendChild(btn);
-    });
 
     projectGrid.replaceChildren(
       ...orderedProjects.map((project, idx) => {
@@ -37,9 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const card = document.createElement('article');
         card.className = `project-card spotlight-card${isFeatured ? ' is-featured' : ''}`;
         if (!isFeatured) card.dataset.tilt = '';
-        card.dataset.category = project.category;
         card.dataset.title = `${project.title} — ${project.issuer}`;
-        card.dataset.categoryLabel = project.category;
         card.dataset.desc = project.desc;
         card.dataset.role = project.role;
         card.dataset.tech = (project.tech || []).join(',');
@@ -60,9 +44,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const media = document.createElement('div');
         media.className = 'project-media';
-        const categoryTag = document.createElement('span');
-        categoryTag.className = 'project-category-tag';
-        categoryTag.textContent = project.category;
         const slides = document.createElement('div');
         slides.className = 'slides';
         const img = document.createElement('img');
@@ -70,7 +51,7 @@ document.addEventListener('DOMContentLoaded', () => {
         img.alt = `Tampilan ${project.title}`;
         img.loading = idx === 0 ? 'eager' : 'lazy';
         slides.appendChild(img);
-        media.append(categoryTag, slides);
+        media.append(slides);
         frame.append(bar, media);
 
         const body = document.createElement('div');
@@ -513,35 +494,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  /* ---------- Project Filter with Anime.js ---------- */
-  if (projectFilters && projectGrid) {
-    projectFilters.addEventListener('click', (e) => {
-      const btn = e.target.closest('.filter-btn');
-      if (!btn) return;
-      projectFilters.querySelectorAll('.filter-btn').forEach((b) => b.classList.toggle('active', b === btn));
-      const filter = btn.dataset.filter;
-      const visible = [];
-
-      projectGrid.querySelectorAll('.project-card').forEach((card) => {
-        const match = filter === 'all' || card.dataset.category === filter;
-        card.classList.toggle('hidden-card', !match);
-        if (match) visible.push(card);
-      });
-
-      if (hasAnime && !reducedMotion && visible.length) {
-        anime({
-          targets: visible,
-          opacity: [0, 1],
-          translateY: [14, 0],
-          scale: [0.97, 1],
-          duration: 420,
-          delay: anime.stagger(55),
-          easing: 'easeOutCubic',
-        });
-      }
-    });
-  }
-
   /* ---------- Project Detail Modal ---------- */
   const modal = document.getElementById('projectModal');
   const modalImage = document.getElementById('modalImage');
@@ -591,6 +543,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
     modalCategory.textContent = categoryLabel;
+    modalCategory.style.display = categoryLabel ? 'inline-block' : 'none';
     modalTitle.textContent = title;
     modalDesc.textContent = desc;
     modalRole.textContent = role;
