@@ -221,29 +221,75 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  /* ---------- Header scroll state & parallax orbs ---------- */
+  /* ---------- Header scroll state, parallax, timeline draw & progress ring ---------- */
   const header = document.getElementById('siteHeader');
   const scrollProgress = document.getElementById('scrollProgress');
   const backToTop = document.getElementById('backToTop');
+  const bttRingFill = document.getElementById('bttRingFill');
   const parallaxEls = document.querySelectorAll('[data-parallax]');
+  const heroTextEl = document.querySelector('.hero-text');
+  const heroVisualEl = document.querySelector('.hero-visual');
+  const timelineEl = document.getElementById('journeyTimeline');
+  const timelineProgress = document.getElementById('timelineProgress');
+  const marqueeEl = document.querySelector('.stack-marquee');
+  const RING_CIRCUMFERENCE = 125.66;
 
   let ticking = false;
   function updateScrollEffects() {
     const y = window.scrollY;
+    const vh = window.innerHeight;
     header.classList.toggle('scrolled', y > 16);
 
     const doc = document.documentElement;
     const scrollTotal = doc.scrollHeight - doc.clientHeight;
-    const pct = scrollTotal > 0 ? (y / scrollTotal) * 100 : 0;
-    scrollProgress.style.width = pct + '%';
+    const ratio = scrollTotal > 0 ? Math.min(Math.max(y / scrollTotal, 0), 1) : 0;
+    scrollProgress.style.width = `${ratio * 100}%`;
 
-    backToTop.classList.toggle('show', y > 480);
+    if (bttRingFill) {
+      bttRingFill.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - ratio));
+    }
 
-    if (!reducedMotion && parallaxEls.length && y < window.innerHeight * 1.4) {
-      parallaxEls.forEach((el) => {
-        const speed = parseFloat(el.dataset.parallax) || 0;
-        el.style.transform = `translate3d(0, ${y * speed}px, 0)`;
-      });
+    backToTop.classList.toggle('show', y > 420);
+
+    if (!reducedMotion) {
+      // Ambient hero orb parallax
+      if (parallaxEls.length && y < vh * 1.4) {
+        parallaxEls.forEach((el) => {
+          const speed = parseFloat(el.dataset.parallax) || 0;
+          el.style.transform = `translate3d(0, ${y * speed}px, 0)`;
+        });
+      }
+
+      // Hero depth scroll-out
+      if (y < vh * 1.05) {
+        const hp = Math.min(y / (vh * 0.85), 1);
+        if (heroTextEl) {
+          heroTextEl.style.transform = `translate3d(0, ${(-hp * 38).toFixed(1)}px, 0)`;
+          heroTextEl.style.opacity = String((1 - hp * 0.68).toFixed(3));
+        }
+        if (heroVisualEl) {
+          heroVisualEl.style.transform = `translate3d(0, ${(hp * 26).toFixed(1)}px, 0) scale(${(1 - hp * 0.06).toFixed(3)})`;
+          heroVisualEl.style.opacity = String((1 - hp * 0.5).toFixed(3));
+        }
+      }
+
+      // Subtle marquee horizontal drift linked to scroll
+      if (marqueeEl) {
+        const mRect = marqueeEl.getBoundingClientRect();
+        if (mRect.bottom > 0 && mRect.top < vh) {
+          const drift = ((vh - mRect.top) / (vh + mRect.height) - 0.5) * -40;
+          marqueeEl.style.setProperty('--marquee-drift', `${drift.toFixed(1)}px`);
+        }
+      }
+
+      // Self-drawing timeline vertical progress bar
+      if (timelineEl && timelineProgress) {
+        const tRect = timelineEl.getBoundingClientRect();
+        const triggerPoint = vh * 0.68;
+        const progress = (triggerPoint - tRect.top) / Math.max(tRect.height, 1);
+        const clamped = Math.min(Math.max(progress, 0), 1);
+        timelineProgress.style.height = `${(clamped * 100).toFixed(2)}%`;
+      }
     }
     ticking = false;
   }
@@ -440,27 +486,33 @@ document.addEventListener('DOMContentLoaded', () => {
     );
     staggerGrids.forEach((g) => gridObserver.observe(g));
 
-    // Individual reveal elements
+    // Individual reveal elements with varied entrance choreography
     const revealObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (!entry.isIntersecting) return;
           const el = entry.target;
           if (hasAnime) {
-            anime({
-              targets: el,
-              opacity: [0, 1],
-              translateY: [24, 0],
-              duration: 720,
-              easing: 'easeOutCubic',
-            });
+            if (el.classList.contains('bento-lead')) {
+              anime({ targets: el, opacity: [0, 1], translateX: [-32, 0], duration: 800, easing: 'easeOutExpo' });
+            } else if (el.classList.contains('terminal-card')) {
+              anime({ targets: el, opacity: [0, 1], translateX: [32, 0], scale: [0.97, 1], duration: 820, easing: 'easeOutExpo' });
+            } else if (el.classList.contains('section-head')) {
+              anime({ targets: el, opacity: [0, 1], translateY: [28, 0], scale: [0.96, 1], duration: 760, easing: 'easeOutExpo' });
+            } else if (el.classList.contains('lib-showcase')) {
+              anime({ targets: el, opacity: [0, 1], translateY: [34, 0], scale: [0.95, 1], duration: 820, easing: 'easeOutExpo' });
+            } else if (el.classList.contains('timeline-item')) {
+              anime({ targets: el, opacity: [0, 1], translateX: [-20, 0], duration: 680, easing: 'easeOutCubic' });
+            } else {
+              anime({ targets: el, opacity: [0, 1], translateY: [24, 0], duration: 720, easing: 'easeOutCubic' });
+            }
           } else {
             el.classList.add('in-view');
           }
           revealObserver.unobserve(el);
         });
       },
-      { threshold: 0.12 }
+      { threshold: 0.14 }
     );
 
     document.querySelectorAll('[data-reveal]').forEach((el) => {
