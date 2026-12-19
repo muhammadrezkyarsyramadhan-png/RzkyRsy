@@ -452,7 +452,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(tickRole, 2200);
   }
 
-  /* ---------- Scroll Reveal (Anime.js bidirectional replay + fallback) ---------- */
+  /* ---------- Scroll Reveal (Anime.js play-once for clean UX + continuous scroll effects) ---------- */
   const staggerGrids = document.querySelectorAll('[data-stagger-grid]');
   const staggeredItems = new Set();
   staggerGrids.forEach((grid) => {
@@ -464,7 +464,6 @@ document.addEventListener('DOMContentLoaded', () => {
       el.classList.add('in-view');
       return;
     }
-    anime.remove(el);
     if (el.classList.contains('bento-lead')) {
       anime({ targets: el, opacity: [0, 1], translateX: [-32, 0], duration: 760, easing: 'easeOutExpo' });
     } else if (el.classList.contains('terminal-card')) {
@@ -480,71 +479,40 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function resetReveal(el) {
-    if (!hasAnime) {
-      el.classList.remove('in-view');
-      return;
-    }
-    anime.remove(el);
-    el.style.opacity = '0';
-    if (el.classList.contains('bento-lead')) {
-      el.style.transform = 'translateX(-32px)';
-    } else if (el.classList.contains('terminal-card')) {
-      el.style.transform = 'translateX(32px) scale(0.97)';
-    } else if (el.classList.contains('timeline-item')) {
-      el.style.transform = 'translateX(-20px)';
-    } else {
-      el.style.transform = 'translateY(24px)';
-    }
-  }
-
   if ('IntersectionObserver' in window && !reducedMotion) {
-    // Staggered grids (Tech stack, tools & projects) — replay on re-enter
+    // Staggered grids (Tech stack, tools & projects)
     const gridObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
           const cards = entry.target.querySelectorAll('[data-reveal]');
-          if (entry.isIntersecting) {
-            if (hasAnime) {
-              anime.remove(cards);
-              anime({
-                targets: cards,
-                opacity: [0, 1],
-                translateY: [22, 0],
-                scale: [0.96, 1],
-                duration: 620,
-                delay: anime.stagger(48),
-                easing: 'easeOutCubic',
-              });
-            } else {
-              cards.forEach((c) => c.classList.add('in-view'));
-            }
+          if (hasAnime) {
+            anime({
+              targets: cards,
+              opacity: [0, 1],
+              translateY: [22, 0],
+              scale: [0.96, 1],
+              duration: 620,
+              delay: anime.stagger(48),
+              easing: 'easeOutCubic',
+            });
           } else {
-            if (hasAnime) {
-              anime.remove(cards);
-              cards.forEach((c) => {
-                c.style.opacity = '0';
-                c.style.transform = 'translateY(22px) scale(0.96)';
-              });
-            } else {
-              cards.forEach((c) => c.classList.remove('in-view'));
-            }
+            cards.forEach((c) => c.classList.add('in-view'));
           }
+          gridObserver.unobserve(entry.target);
         });
       },
       { threshold: 0.08, rootMargin: '0px 0px -4% 0px' }
     );
     staggerGrids.forEach((g) => gridObserver.observe(g));
 
-    // Individual reveal elements — replay on scroll up & down
+    // Individual reveal elements
     const revealObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            playReveal(entry.target);
-          } else {
-            resetReveal(entry.target);
-          }
+          if (!entry.isIntersecting) return;
+          playReveal(entry.target);
+          revealObserver.unobserve(entry.target);
         });
       },
       { threshold: 0.1, rootMargin: '0px 0px -4% 0px' }
