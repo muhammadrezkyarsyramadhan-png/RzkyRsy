@@ -47,8 +47,12 @@
     const meta = isCert
       ? `<p class="lib-meta">${fmt(item.date)}</p>${item.credential ? `<p class="lib-meta">ID: ${item.credential}</p>` : ''}`
       : `<div class="tech-badges">${item.tech.map((t) => `<span class="tech-badge">${t}</span>`).join('')}</div>`;
+    const badge = isCert
+      ? (item.url ? '<span class="lib-badge lib-badge-verified">VERIFIED</span>' : '')
+      : (item.live ? '<span class="lib-badge lib-badge-live">● LIVE</span>' : '');
     return `<article class="lib-card" style="--i:${Math.min(i, 8)}">
       <button class="lib-thumb" type="button" data-open="${i}" aria-label="Lihat ${item.title}">
+        ${badge}
         <img src="${img}" alt="${isCert ? 'Sertifikat ' : 'Tampilan '}${item.title}" loading="lazy">
       </button>
       <div class="lib-body">
@@ -74,6 +78,17 @@
     list = items.filter((x) => (state.filter === 'all' || x.category === state.filter) && (!q || matches(x, q)));
 
     grid.innerHTML = list.map(cardHTML).join('');
+    if (typeof window.anime === 'function' && !reduced && list.length) {
+      window.anime({
+        targets: grid.querySelectorAll('.lib-card'),
+        opacity: [0, 1],
+        translateY: [16, 0],
+        scale: [0.97, 1],
+        duration: 420,
+        delay: window.anime.stagger(40),
+        easing: 'easeOutCubic',
+      });
+    }
     count.textContent = `${list.length} dari ${items.length} ${state.tab === 'sertifikat' ? 'sertifikat' : 'proyek'}`;
     $('#empty').hidden = list.length > 0;
     if (!list.length) $('#emptyMsg').textContent = q ? `Tidak ada hasil untuk "${state.q.trim()}".` : 'Belum ada item di kategori ini.';

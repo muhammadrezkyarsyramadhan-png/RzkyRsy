@@ -7,13 +7,18 @@ document.addEventListener('DOMContentLoaded', () => {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isTouch = window.matchMedia('(pointer: coarse)').matches;
 
-  /* ---------- Projects (rendered dynamically from library/data.js) ---------- */
+  /* ---------- Projects (Featured Spotlight + Browser Mockup from library/data.js) ---------- */
   const projectGrid = document.getElementById('projectGrid');
   const projectFilters = document.getElementById('projectFilters');
 
   if (projectGrid && projectFilters && window.LIBRARY) {
-    const projects = window.LIBRARY.projects;
-    const categories = [...new Set(projects.map((p) => p.category))];
+    const rawProjects = window.LIBRARY.projects;
+    const featuredIdx = rawProjects.findIndex((p) => Boolean(p.live));
+    const orderedProjects = featuredIdx > 0
+      ? [rawProjects[featuredIdx], ...rawProjects.slice(0, featuredIdx), ...rawProjects.slice(featuredIdx + 1)]
+      : rawProjects;
+
+    const categories = [...new Set(orderedProjects.map((p) => p.category))];
 
     projectFilters.replaceChildren();
     ['all', ...categories].forEach((category) => {
@@ -27,10 +32,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     projectGrid.replaceChildren(
-      ...projects.map((project) => {
+      ...orderedProjects.map((project, idx) => {
+        const isFeatured = idx === 0 && Boolean(project.live);
         const card = document.createElement('article');
-        card.className = 'project-card spotlight-card';
-        card.dataset.tilt = '';
+        card.className = `project-card spotlight-card${isFeatured ? ' is-featured' : ''}`;
+        if (!isFeatured) card.dataset.tilt = '';
         card.dataset.category = project.category;
         card.dataset.title = `${project.title} — ${project.issuer}`;
         card.dataset.categoryLabel = project.category;
@@ -38,9 +44,19 @@ document.addEventListener('DOMContentLoaded', () => {
         card.dataset.role = project.role;
         card.dataset.tech = (project.tech || []).join(',');
         card.dataset.images = (project.imgs || []).map((img) => `library/${img}`).join(',');
+        card.dataset.imgLabels = (project.imgLabels || []).join(',');
         card.dataset.live = project.live || '';
         card.dataset.source = project.source || '';
+        card.dataset.url = `${project.id || 'project'}.rzky.dev`;
         card.dataset.reveal = '';
+
+        const frame = document.createElement('div');
+        frame.className = 'browser-frame';
+
+        const bar = document.createElement('div');
+        bar.className = 'browser-bar';
+        bar.setAttribute('aria-hidden', 'true');
+        bar.innerHTML = `<span class="b-dots"><i></i><i></i><i></i></span><span class="b-url">${project.live ? project.live.replace(/^https?:\/\//, '').replace(/\/$/, '') : `${project.id || 'app'}.rzky.dev`}</span>${project.live ? '<span class="live-badge">LIVE</span>' : ''}`;
 
         const media = document.createElement('div');
         media.className = 'project-media';
@@ -52,17 +68,32 @@ document.addEventListener('DOMContentLoaded', () => {
         const img = document.createElement('img');
         img.src = `library/${project.imgs[0]}`;
         img.alt = `Tampilan ${project.title}`;
-        img.loading = 'lazy';
+        img.loading = idx === 0 ? 'eager' : 'lazy';
         slides.appendChild(img);
         media.append(categoryTag, slides);
+        frame.append(bar, media);
 
         const body = document.createElement('div');
         body.className = 'project-body';
+
+        if (isFeatured) {
+          const feat = document.createElement('span');
+          feat.className = 'featured-pill';
+          feat.textContent = '★ Featured Live Project';
+          body.appendChild(feat);
+        }
+
         const titleRow = document.createElement('div');
         titleRow.className = 'project-title-row';
+        const titleWrap = document.createElement('div');
         const title = document.createElement('h3');
         title.textContent = project.title;
-        titleRow.appendChild(title);
+        const issuerSub = document.createElement('div');
+        issuerSub.className = 'project-issuer-sub';
+        issuerSub.textContent = project.issuer;
+        titleWrap.append(title, issuerSub);
+        titleRow.appendChild(titleWrap);
+
         const desc = document.createElement('p');
         desc.className = 'project-desc';
         desc.textContent = project.desc;
@@ -80,7 +111,7 @@ document.addEventListener('DOMContentLoaded', () => {
         links.className = 'project-links';
         const detailBtn = document.createElement('button');
         detailBtn.type = 'button';
-        detailBtn.className = 'btn btn-ghost btn-sm';
+        detailBtn.className = isFeatured ? 'btn btn-outline btn-sm' : 'btn btn-ghost btn-sm';
         detailBtn.dataset.openDetail = '';
         detailBtn.textContent = 'Lihat Detail';
         links.appendChild(detailBtn);
@@ -108,15 +139,88 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!project.live && !project.source) {
           const note = document.createElement('span');
           note.className = 'link-note';
-          note.textContent = 'Private project';
+          note.textContent = 'Private';
           links.appendChild(note);
         }
 
         body.append(titleRow, desc, techBadges, links);
-        card.append(media, body);
+        card.append(frame, body);
         return card;
       })
     );
+  }
+
+  /* ---------- Library Bento Showcase (dynamic previews from library/data.js) ---------- */
+  if (window.LIBRARY) {
+    const certFan = document.getElementById('libraryCertFan');
+    if (certFan) {
+      const fanCerts = window.LIBRARY.certs.slice(0, 3);
+      certFan.replaceChildren(
+        ...fanCerts.map((c) => {
+          const div = document.createElement('div');
+          div.className = 'fan-card';
+          const img = document.createElement('img');
+          img.src = `library/${c.img}`;
+          img.alt = c.title;
+          img.loading = 'lazy';
+          div.appendChild(img);
+          return div;
+        })
+      );
+    }
+
+    const projectCollage = document.getElementById('libraryProjectCollage');
+    if (projectCollage) {
+      const collageProjects = window.LIBRARY.projects.slice(0, 4);
+      projectCollage.replaceChildren(
+        ...collageProjects.map((p) => {
+          const tile = document.createElement('div');
+          tile.className = 'collage-tile';
+          const img = document.createElement('img');
+          img.src = `library/${p.imgs[0]}`;
+          img.alt = p.title;
+          img.loading = 'lazy';
+          tile.appendChild(img);
+          return tile;
+        })
+      );
+    }
+
+    const issuers = new Set(window.LIBRARY.certs.map((c) => c.issuer.split(' (')[0])).size;
+    const verified = window.LIBRARY.certs.filter((c) => Boolean(c.url)).length;
+    const liveApps = window.LIBRARY.projects.filter((p) => Boolean(p.live)).length;
+    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
+    setTxt('libIssuersCount', issuers);
+    setTxt('libVerifiedCount', verified);
+    setTxt('libLiveCount', liveApps);
+  }
+
+  /* ---------- Project Grid / List View Switcher ---------- */
+  const viewBtns = document.querySelectorAll('.view-btn');
+  if (projectGrid && viewBtns.length) {
+    viewBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.viewMode;
+        viewBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+        projectGrid.classList.toggle('list-view', mode === 'list');
+
+        if (hasAnime && !reducedMotion) {
+          const visibleCards = projectGrid.querySelectorAll('.project-card:not(.hidden-card)');
+          anime({
+            targets: visibleCards,
+            opacity: [0.2, 1],
+            translateY: [10, 0],
+            duration: 380,
+            delay: anime.stagger(35),
+            easing: 'easeOutCubic',
+          });
+        }
+      });
+    });
   }
 
   /* ---------- Sync counts from library/data.js ---------- */
@@ -441,6 +545,8 @@ document.addEventListener('DOMContentLoaded', () => {
   /* ---------- Project Detail Modal ---------- */
   const modal = document.getElementById('projectModal');
   const modalImage = document.getElementById('modalImage');
+  const modalUrl = document.getElementById('modalUrl');
+  const modalViews = document.getElementById('modalViews');
   const modalCategory = document.getElementById('modalCategory');
   const modalTitle = document.getElementById('modalTitle');
   const modalDesc = document.getElementById('modalDesc');
@@ -456,13 +562,34 @@ document.addEventListener('DOMContentLoaded', () => {
     const desc = card.dataset.desc || '';
     const role = card.dataset.role || 'Belum ada detail peran untuk proyek ini.';
     const tech = (card.dataset.tech || '').split(',').filter(Boolean);
-    const images = card.dataset.images ? card.dataset.images.split(',') : [];
+    const images = card.dataset.images ? card.dataset.images.split(',').filter(Boolean) : [];
+    const imgLabels = card.dataset.imgLabels ? card.dataset.imgLabels.split(',') : [];
     const firstImg = images[0] || (card.querySelector('.slides img') ? card.querySelector('.slides img').src : '');
     const live = card.dataset.live;
     const source = card.dataset.source;
 
+    if (modalUrl) {
+      modalUrl.textContent = live ? live.replace(/^https?:\/\//, '').replace(/\/$/, '') : (card.dataset.url || 'rzkyrsy.dev');
+    }
+
     modalImage.src = firstImg;
     modalImage.alt = title;
+    if (modalViews) {
+      modalViews.innerHTML = '';
+      if (images.length > 1) {
+        images.forEach((src, i) => {
+          const vb = document.createElement('button');
+          vb.type = 'button';
+          vb.textContent = imgLabels[i] || `View ${i + 1}`;
+          vb.setAttribute('aria-pressed', String(i === 0));
+          vb.addEventListener('click', () => {
+            modalImage.src = src;
+            modalViews.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === vb)));
+          });
+          modalViews.appendChild(vb);
+        });
+      }
+    }
     modalCategory.textContent = categoryLabel;
     modalTitle.textContent = title;
     modalDesc.textContent = desc;
@@ -516,11 +643,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (lastFocusedEl) lastFocusedEl.focus();
   }
 
-  document.querySelectorAll('[data-open-detail]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const card = btn.closest('.project-card');
-      if (card) openModal(card);
-    });
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-open-detail]');
+    if (!btn) return;
+    const card = btn.closest('.project-card');
+    if (card) openModal(card);
   });
 
   modalCloseBtn.addEventListener('click', closeModal);

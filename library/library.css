@@ -81,6 +81,19 @@
 .lib-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; transition: transform .5s ease; }
 .lib-card:hover .lib-thumb img { transform: scale(1.04); }
 
+.lib-badge {
+  position: absolute; top: 10px; right: 10px; z-index: 2;
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: .05em;
+  padding: 4px 9px; border-radius: var(--r-full); backdrop-filter: blur(8px);
+}
+.lib-badge-live {
+  color: #10b981; background: rgba(7, 10, 18, .78); border: 1px solid rgba(16, 185, 129, .45);
+}
+.lib-badge-verified {
+  color: #38bdf8; background: rgba(7, 10, 18, .78); border: 1px solid rgba(56, 189, 248, .45);
+}
+
 .lib-body { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px 20px; flex: 1; }
 .lib-issuer { font-size: 12.5px; font-weight: 600; color: var(--accent); }
 .lib-body h3 { font-family: var(--font-display); font-size: 18px; font-weight: 600; line-height: 1.3; }

@@ -471,7 +471,19 @@
     <p class="section-sub">Beberapa proyek nyata yang pernah saya kerjakan — dari tools developer hingga eksplorasi antarmuka modern.</p>
   </div>
 
-  <div class="filter-bar" id="projectFilters" role="group" aria-label="Filter proyek" data-reveal></div>
+  <div class="project-toolbar" data-reveal>
+    <div class="filter-bar" id="projectFilters" role="group" aria-label="Filter proyek"></div>
+    <div class="view-switch" role="group" aria-label="Ubah tampilan proyek">
+      <button type="button" class="view-btn active" data-view-mode="grid" aria-pressed="true" aria-label="Tampilan Grid">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>Grid</span>
+      </button>
+      <button type="button" class="view-btn" data-view-mode="list" aria-pressed="false" aria-label="Tampilan List">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+        <span>List</span>
+      </button>
+    </div>
+  </div>
 
   <div class="project-grid" id="projectGrid" data-stagger-grid>
     <noscript>
@@ -485,7 +497,12 @@
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <button class="modal-close" type="button" id="modalCloseBtn" aria-label="Tutup detail proyek">✕</button>
     <div class="modal-media">
+      <div class="modal-browser-bar" aria-hidden="true">
+        <span class="b-dots"><i></i><i></i><i></i></span>
+        <span class="b-url" id="modalUrl">rzkyrsy.dev</span>
+      </div>
       <img src="" alt="" id="modalImage">
+      <div class="modal-views" id="modalViews"></div>
     </div>
     <div class="modal-content">
       <span class="project-category-tag" id="modalCategory"></span>
@@ -511,28 +528,70 @@
 <section class="library" id="library">
   <div class="section-head" data-reveal>
     <p class="eyebrow">04 / Library</p>
-    <h2>Sertifikat &amp; Arsip Portofolio</h2>
-    <p class="section-sub">Kumpulan sertifikasi dan karya lengkap yang bisa dicari dan difilter berdasarkan kategori.</p>
+    <h2>Arsip <span class="gradient-text">Sertifikat &amp; Karya</span></h2>
+    <p class="section-sub">Ruang arsip interaktif untuk seluruh pencapaian belajar dan eksperimen proyek saya — bisa dicari dan difilter.</p>
   </div>
-  <div class="library-grid">
-    <a class="library-card spotlight-card" href="library/index.html#sertifikat" data-reveal>
-      <span class="library-count" data-count="certs">6</span>
-      <h3>Sertifikat</h3>
-      <p>IBM SkillsBuild, Dicoding, RevoU, ILO, dan Pertamuda.</p>
-      <span class="library-go">
-        Buka sertifikat
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-      </span>
+
+  <div class="library-bento">
+    <a class="lib-showcase lib-showcase-certs spotlight-card" href="library/index.html#sertifikat" data-reveal>
+      <div class="lib-showcase-top">
+        <span class="lib-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+          Certifications
+        </span>
+        <span class="library-count-sm" data-count="certs">6</span>
+      </div>
+      <div class="cert-fan" id="libraryCertFan" aria-hidden="true"></div>
+      <div class="lib-showcase-info">
+        <h3>Koleksi Sertifikat</h3>
+        <p>IBM SkillsBuild, Dicoding Indonesia, RevoU, ILO, dan Pertamuda.</p>
+        <div class="lib-issuer-tags">
+          <span>IBM</span><span>Dicoding</span><span>RevoU</span><span>ILO</span><span>Pertamuda</span>
+        </div>
+        <span class="library-go">
+          Jelajahi sertifikat
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </span>
+      </div>
     </a>
-    <a class="library-card spotlight-card" href="library/index.html#portofolio" data-reveal>
-      <span class="library-count" data-count="projects">7</span>
-      <h3>Portofolio</h3>
-      <p>Proyek UI/UX dan web development, lengkap dengan peran dan teknologinya.</p>
-      <span class="library-go">
-        Buka portofolio
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-      </span>
+
+    <a class="lib-showcase lib-showcase-projects spotlight-card" href="library/index.html#portofolio" data-reveal>
+      <div class="lib-showcase-top">
+        <span class="lib-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          Archive
+        </span>
+        <span class="library-count-sm" data-count="projects">7</span>
+      </div>
+      <div class="project-collage" id="libraryProjectCollage" aria-hidden="true"></div>
+      <div class="lib-showcase-info">
+        <h3>Arsip Portofolio</h3>
+        <p>Semua proyek lengkap dengan peran, stack, dan link Live Demo.</p>
+        <span class="library-go">
+          Buka semua proyek
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </span>
+      </div>
     </a>
+
+    <div class="lib-meta-strip" data-reveal>
+      <div class="lib-mini-stat">
+        <strong id="libIssuersCount">5</strong>
+        <span>Penerbit Resmi</span>
+      </div>
+      <div class="lib-mini-stat">
+        <strong id="libVerifiedCount">1</strong>
+        <span>Verified Credential</span>
+      </div>
+      <div class="lib-mini-stat">
+        <strong id="libLiveCount">1</strong>
+        <span>Live Web App</span>
+      </div>
+      <a class="lib-mini-link" href="https://www.linkedin.com/in/rezkyarsy/" target="_blank" rel="noopener">
+        <span>Cek LinkedIn</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+      </a>
+    </div>
   </div>
 </section>
 
