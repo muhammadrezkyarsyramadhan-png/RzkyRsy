@@ -1,136 +1,63 @@
 /* =========================================================
-   RzkyRsy Portfolio — Interactions
+   RzkyRsy Portfolio — Interactions & Anime.js Motion
    ========================================================= */
 
 document.addEventListener('DOMContentLoaded', () => {
+  const hasAnime = typeof window.anime === 'function';
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isTouch = window.matchMedia('(pointer: coarse)').matches;
 
-  /* ---------- Projects (shared with the Library data) ---------- */
-  const projectGrid = document.getElementById('projectGrid');
-  const projectFilters = document.getElementById('projectFilters');
-
-  if (projectGrid && projectFilters && window.LIBRARY) {
-    const projects = window.LIBRARY.projects;
-    const categories = [...new Set(projects.map(project => project.category))];
-
-    projectFilters.replaceChildren();
-    ['all', ...categories].forEach(category => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'filter-btn';
-      button.dataset.filter = category;
-      button.textContent = category === 'all' ? 'All' : category;
-      if (category === 'all') button.classList.add('active');
-      projectFilters.appendChild(button);
+  /* ---------- Sync counts from library/data.js ---------- */
+  if (window.LIBRARY) {
+    const totals = {
+      certs: window.LIBRARY.certs.length,
+      projects: window.LIBRARY.projects.length,
+    };
+    document.querySelectorAll('[data-count]').forEach((el) => {
+      const val = totals[el.dataset.count];
+      if (typeof val === 'number') {
+        el.textContent = String(val);
+        if (el.hasAttribute('data-count-up')) {
+          el.dataset.countUp = String(val);
+        }
+      }
     });
-
-    projectGrid.replaceChildren(...projects.map((project, index) => {
-      const card = document.createElement('article');
-      card.className = 'project-card';
-      card.dataset.category = project.category;
-      card.dataset.title = `${project.title} — ${project.issuer}`;
-      card.dataset.categoryLabel = project.category;
-      card.dataset.desc = project.desc;
-      card.dataset.role = project.role;
-      card.dataset.tech = project.tech.join(',');
-      card.dataset.images = project.imgs.map(image => `library/${image}`).join(',');
-      card.dataset.live = project.live || '';
-      card.dataset.source = project.source || '';
-      card.dataset.reveal = '';
-      card.dataset.revealDelay = String(Math.min(index + 1, 4));
-
-      const media = document.createElement('div');
-      media.className = 'project-media';
-      const categoryTag = document.createElement('span');
-      categoryTag.className = 'project-category-tag';
-      categoryTag.textContent = project.category;
-      const slides = document.createElement('div');
-      slides.className = 'slides';
-      const image = document.createElement('img');
-      image.src = `library/${project.imgs[0]}`;
-      image.alt = `Tampilan ${project.title}`;
-      image.loading = 'lazy';
-      slides.appendChild(image);
-      media.append(categoryTag, slides);
-
-      const body = document.createElement('div');
-      body.className = 'project-body';
-      const titleRow = document.createElement('div');
-      titleRow.className = 'project-title-row';
-      const title = document.createElement('h3');
-      title.textContent = project.title;
-      titleRow.appendChild(title);
-      const description = document.createElement('p');
-      description.className = 'project-desc';
-      description.textContent = project.desc;
-
-      const techBadges = document.createElement('div');
-      techBadges.className = 'tech-badges';
-      project.tech.forEach(technology => {
-        const badge = document.createElement('span');
-        badge.className = 'tech-badge';
-        badge.textContent = technology;
-        techBadges.appendChild(badge);
-      });
-
-      const links = document.createElement('div');
-      links.className = 'project-links';
-      const detailButton = document.createElement('button');
-      detailButton.type = 'button';
-      detailButton.className = 'btn btn-ghost btn-sm';
-      detailButton.dataset.openDetail = '';
-      detailButton.textContent = 'Lihat Detail';
-      links.appendChild(detailButton);
-
-      if (project.live) {
-        const liveButton = document.createElement('a');
-        liveButton.href = project.live;
-        liveButton.target = '_blank';
-        liveButton.rel = 'noopener';
-        liveButton.className = 'btn btn-primary btn-sm';
-        liveButton.textContent = 'Live Demo';
-        links.appendChild(liveButton);
-      }
-
-      if (project.source) {
-        const sourceButton = document.createElement('a');
-        sourceButton.href = project.source;
-        sourceButton.target = '_blank';
-        sourceButton.rel = 'noopener';
-        sourceButton.className = 'btn btn-outline btn-sm';
-        sourceButton.textContent = 'Source Code';
-        links.appendChild(sourceButton);
-      }
-
-      if (!project.live && !project.source) {
-        const linkNote = document.createElement('span');
-        linkNote.className = 'link-note';
-        linkNote.textContent = 'Belum tersedia secara publik';
-        links.appendChild(linkNote);
-      }
-      body.append(titleRow, description, techBadges, links);
-      card.append(media, body);
-      return card;
-    }));
   }
 
-  /* ---------- Header scroll state ---------- */
+  /* ---------- Header scroll state & parallax orbs ---------- */
   const header = document.getElementById('siteHeader');
   const scrollProgress = document.getElementById('scrollProgress');
   const backToTop = document.getElementById('backToTop');
+  const parallaxEls = document.querySelectorAll('[data-parallax]');
 
-  function onScroll() {
-    const scrolled = window.scrollY > 12;
-    header.classList.toggle('scrolled', scrolled);
+  let ticking = false;
+  function updateScrollEffects() {
+    const y = window.scrollY;
+    header.classList.toggle('scrolled', y > 16);
 
     const doc = document.documentElement;
     const scrollTotal = doc.scrollHeight - doc.clientHeight;
-    const pct = scrollTotal > 0 ? (window.scrollY / scrollTotal) * 100 : 0;
+    const pct = scrollTotal > 0 ? (y / scrollTotal) * 100 : 0;
     scrollProgress.style.width = pct + '%';
 
-    backToTop.classList.toggle('show', window.scrollY > 500);
+    backToTop.classList.toggle('show', y > 480);
+
+    if (!reducedMotion && parallaxEls.length && y < window.innerHeight * 1.4) {
+      parallaxEls.forEach((el) => {
+        const speed = parseFloat(el.dataset.parallax) || 0;
+        el.style.transform = `translate3d(0, ${y * speed}px, 0)`;
+      });
+    }
+    ticking = false;
   }
-  document.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
+
+  document.addEventListener('scroll', () => {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(updateScrollEffects);
+    }
+  }, { passive: true });
+  updateScrollEffects();
 
   backToTop.addEventListener('click', () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -145,21 +72,21 @@ document.addEventListener('DOMContentLoaded', () => {
     hamburgerBtn.setAttribute('aria-expanded', 'false');
   }
 
-  function toggleMobileMenu() {
+  hamburgerBtn.addEventListener('click', () => {
     const isOpen = mobileMenu.classList.toggle('open');
     hamburgerBtn.setAttribute('aria-expanded', String(isOpen));
-  }
+  });
 
-  hamburgerBtn.addEventListener('click', toggleMobileMenu);
-
-  mobileMenu.querySelectorAll('a').forEach(link => {
+  mobileMenu.querySelectorAll('a').forEach((link) => {
     link.addEventListener('click', closeMobileMenu);
   });
 
   document.addEventListener('click', (e) => {
-    if (mobileMenu.classList.contains('open') &&
-        !mobileMenu.contains(e.target) &&
-        !hamburgerBtn.contains(e.target)) {
+    if (
+      mobileMenu.classList.contains('open') &&
+      !mobileMenu.contains(e.target) &&
+      !hamburgerBtn.contains(e.target)
+    ) {
       closeMobileMenu();
     }
   });
@@ -171,104 +98,237 @@ document.addEventListener('DOMContentLoaded', () => {
   /* ---------- Scrollspy active nav link ---------- */
   const navLinks = document.querySelectorAll('[data-nav]');
   const sections = Array.from(navLinks)
-    .map(link => document.querySelector(link.getAttribute('href')))
+    .map((link) => {
+      const href = link.getAttribute('href');
+      return href && href.startsWith('#') ? document.querySelector(href) : null;
+    })
     .filter(Boolean);
 
+  const uniqueSections = [...new Set(sections)];
   function setActiveLink(id) {
-    navLinks.forEach(link => {
+    navLinks.forEach((link) => {
       link.classList.toggle('active', link.getAttribute('href') === `#${id}`);
     });
   }
 
-  if ('IntersectionObserver' in window && sections.length) {
-    const spy = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          setActiveLink(entry.target.id);
-        }
-      });
-    }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
-
-    sections.forEach(sec => spy.observe(sec));
+  if ('IntersectionObserver' in window && uniqueSections.length) {
+    const spy = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) setActiveLink(entry.target.id);
+        });
+      },
+      { rootMargin: '-42% 0px -52% 0px', threshold: 0 }
+    );
+    uniqueSections.forEach((sec) => spy.observe(sec));
   }
 
-  /* ---------- Scroll reveal ---------- */
-  const revealEls = document.querySelectorAll('[data-reveal]');
-  if ('IntersectionObserver' in window) {
-    const revealObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('in-view');
-          revealObserver.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.15 });
+  /* ---------- Anime.js Hero Entrance & Floating Chips ---------- */
+  const heroItems = document.querySelectorAll('.hero-anim');
+  if (hasAnime && !reducedMotion) {
+    anime({
+      targets: heroItems,
+      opacity: [0, 1],
+      translateY: [26, 0],
+      duration: 850,
+      delay: anime.stagger(85, { start: 120 }),
+      easing: 'easeOutExpo',
+    });
 
-    revealEls.forEach(el => revealObserver.observe(el));
+    // Subtle floating motion on hero tech badges
+    document.querySelectorAll('[data-float]').forEach((chip, i) => {
+      anime({
+        targets: chip,
+        translateY: [i % 2 === 0 ? -7 : 7, i % 2 === 0 ? 7 : -7],
+        duration: 2800 + i * 350,
+        direction: 'alternate',
+        loop: true,
+        easing: 'easeInOutSine',
+      });
+    });
+
+    // Hero stat counters
+    document.querySelectorAll('[data-count-up]').forEach((el) => {
+      const target = parseInt(el.dataset.countUp, 10) || parseInt(el.textContent, 10) || 0;
+      const obj = { val: 0 };
+      anime({
+        targets: obj,
+        val: target,
+        round: 1,
+        duration: 1200,
+        delay: 480,
+        easing: 'easeOutExpo',
+        update: () => {
+          el.textContent = obj.val;
+        },
+      });
+    });
   } else {
-    revealEls.forEach(el => el.classList.add('in-view'));
+    heroItems.forEach((el) => {
+      el.style.opacity = '1';
+      el.style.transform = 'none';
+    });
   }
 
-  /* ---------- Skill bar fill on view ---------- */
-  const bars = document.querySelectorAll('.bar-fill');
-  if ('IntersectionObserver' in window && bars.length) {
-    const barObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          const el = entry.target;
-          el.style.width = el.dataset.width + '%';
-          barObserver.unobserve(el);
+  /* ---------- Role typing animation ---------- */
+  const roleEl = document.getElementById('roleTyped');
+  if (roleEl && !reducedMotion) {
+    const roles = [
+      'Frontend & Fullstack Developer',
+      'React & Next.js Builder',
+      'Laravel Web Developer',
+      'AI Engineering Enthusiast',
+    ];
+    let rIdx = 0;
+    let cIdx = roles[0].length;
+    let deleting = true;
+
+    const tickRole = () => {
+      const current = roles[rIdx];
+      if (!deleting) {
+        cIdx++;
+        roleEl.textContent = current.slice(0, cIdx);
+        if (cIdx >= current.length) {
+          deleting = true;
+          setTimeout(tickRole, 1900);
+          return;
         }
-      });
-    }, { threshold: 0.4 });
-    bars.forEach(bar => barObserver.observe(bar));
-  } else {
-    bars.forEach(bar => { bar.style.width = bar.dataset.width + '%'; });
+        setTimeout(tickRole, 55);
+      } else {
+        cIdx--;
+        roleEl.textContent = current.slice(0, cIdx);
+        if (cIdx <= 0) {
+          deleting = false;
+          rIdx = (rIdx + 1) % roles.length;
+          setTimeout(tickRole, 320);
+          return;
+        }
+        setTimeout(tickRole, 32);
+      }
+    };
+    setTimeout(tickRole, 2200);
   }
 
-  /* ---------- Project media slider (per card) ---------- */
-  document.querySelectorAll('.project-media').forEach(media => {
-    const slides = media.querySelector('.slides');
-    if (!slides) return;
-    const images = slides.querySelectorAll('img');
-    const dots = media.querySelectorAll('.mdot');
-    const prevBtn = media.querySelector('.media-prev');
-    const nextBtn = media.querySelector('.media-next');
-    if (images.length <= 1) return;
-
-    let index = 0;
-
-    function update() {
-      slides.style.transform = `translateX(-${index * 100}%)`;
-      dots.forEach((dot, i) => dot.classList.toggle('active', i === index));
-    }
-
-    function move(dir) {
-      index = (index + dir + images.length) % images.length;
-      update();
-    }
-
-    if (prevBtn) prevBtn.addEventListener('click', (e) => { e.stopPropagation(); move(-1); });
-    if (nextBtn) nextBtn.addEventListener('click', (e) => { e.stopPropagation(); move(1); });
+  /* ---------- Scroll Reveal (Anime.js + fallback) ---------- */
+  const staggerGrids = document.querySelectorAll('[data-stagger-grid]');
+  const staggeredItems = new Set();
+  staggerGrids.forEach((grid) => {
+    grid.querySelectorAll('[data-reveal]').forEach((item) => staggeredItems.add(item));
   });
 
-  /* ---------- Project filter ---------- */
-  if (projectFilters && projectGrid) {
-    projectFilters.addEventListener('click', (e) => {
-      const button = e.target.closest('.filter-btn');
-      if (!button) return;
+  if ('IntersectionObserver' in window && !reducedMotion) {
+    // Staggered grids (Tech stack & tools)
+    const gridObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const cards = entry.target.querySelectorAll('[data-reveal]');
+          if (hasAnime) {
+            anime({
+              targets: cards,
+              opacity: [0, 1],
+              translateY: [22, 0],
+              scale: [0.96, 1],
+              duration: 680,
+              delay: anime.stagger(55),
+              easing: 'easeOutCubic',
+            });
+          } else {
+            cards.forEach((c) => c.classList.add('in-view'));
+          }
+          gridObserver.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.12 }
+    );
+    staggerGrids.forEach((g) => gridObserver.observe(g));
 
-      projectFilters.querySelectorAll('.filter-btn').forEach(filterButton => {
-        filterButton.classList.toggle('active', filterButton === button);
+    // Individual reveal elements
+    const revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const el = entry.target;
+          if (hasAnime) {
+            anime({
+              targets: el,
+              opacity: [0, 1],
+              translateY: [24, 0],
+              duration: 720,
+              easing: 'easeOutCubic',
+            });
+          } else {
+            el.classList.add('in-view');
+          }
+          revealObserver.unobserve(el);
+        });
+      },
+      { threshold: 0.12 }
+    );
+
+    document.querySelectorAll('[data-reveal]').forEach((el) => {
+      if (!staggeredItems.has(el)) revealObserver.observe(el);
+    });
+  } else {
+    document.querySelectorAll('[data-reveal]').forEach((el) => el.classList.add('in-view'));
+  }
+
+  /* ---------- Interactive Spotlight Glow on Cards ---------- */
+  if (!isTouch) {
+    document.querySelectorAll('.spotlight-card').forEach((card) => {
+      card.addEventListener('pointermove', (e) => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+        card.style.setProperty('--my', `${e.clientY - rect.top}px`);
       });
-      projectGrid.querySelectorAll('.project-card').forEach(card => {
-        card.classList.toggle('hidden-card',
-          button.dataset.filter !== 'all' && card.dataset.category !== button.dataset.filter);
+    });
+
+    /* ---------- Subtle 3D Tilt on Desktop ---------- */
+    document.querySelectorAll('[data-tilt]').forEach((el) => {
+      el.addEventListener('pointermove', (e) => {
+        const rect = el.getBoundingClientRect();
+        const px = (e.clientX - rect.left) / rect.width - 0.5;
+        const py = (e.clientY - rect.top) / rect.height - 0.5;
+        el.style.transform = `perspective(900px) rotateX(${(-py * 6).toFixed(2)}deg) rotateY(${(px * 6).toFixed(2)}deg) translateY(-4px)`;
+      });
+      el.addEventListener('pointerleave', () => {
+        el.style.transform = '';
       });
     });
   }
 
-  /* ---------- Project detail modal ---------- */
+  /* ---------- Project Filter with Anime.js ---------- */
+  const filterBtns = document.querySelectorAll('.filter-btn');
+  const projectCards = document.querySelectorAll('#projectGrid .project-card');
+
+  filterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      filterBtns.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      const filter = btn.dataset.filter;
+      const visible = [];
+
+      projectCards.forEach((card) => {
+        const match = filter === 'all' || card.dataset.category === filter || card.classList.contains('coming-soon');
+        card.classList.toggle('hidden-card', !match);
+        if (match) visible.push(card);
+      });
+
+      if (hasAnime && !reducedMotion && visible.length) {
+        anime({
+          targets: visible,
+          opacity: [0, 1],
+          translateY: [14, 0],
+          scale: [0.97, 1],
+          duration: 420,
+          delay: anime.stagger(60),
+          easing: 'easeOutCubic',
+        });
+      }
+    });
+  });
+
+  /* ---------- Project Detail Modal ---------- */
   const modal = document.getElementById('projectModal');
   const modalImage = document.getElementById('modalImage');
   const modalCategory = document.getElementById('modalCategory');
@@ -299,7 +359,7 @@ document.addEventListener('DOMContentLoaded', () => {
     modalRole.textContent = role;
 
     modalTech.innerHTML = '';
-    tech.forEach(t => {
+    tech.forEach((t) => {
       const span = document.createElement('span');
       span.className = 'tech-badge';
       span.textContent = t;
@@ -346,7 +406,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (lastFocusedEl) lastFocusedEl.focus();
   }
 
-  document.querySelectorAll('[data-open-detail]').forEach(btn => {
+  document.querySelectorAll('[data-open-detail]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const card = btn.closest('.project-card');
       if (card) openModal(card);
@@ -360,11 +420,4 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
   });
-
-  /* ---------- Jumlah di bagian Library (dari library/data.js) ---------- */
-  if (window.LIBRARY) {
-    const totals = { certs: window.LIBRARY.certs.length, projects: window.LIBRARY.projects.length };
-    document.querySelectorAll('[data-count]').forEach(el => { el.textContent = totals[el.dataset.count]; });
-  }
-
 });
