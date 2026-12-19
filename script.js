@@ -7,6 +7,118 @@ document.addEventListener('DOMContentLoaded', () => {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isTouch = window.matchMedia('(pointer: coarse)').matches;
 
+  /* ---------- Projects (rendered dynamically from library/data.js) ---------- */
+  const projectGrid = document.getElementById('projectGrid');
+  const projectFilters = document.getElementById('projectFilters');
+
+  if (projectGrid && projectFilters && window.LIBRARY) {
+    const projects = window.LIBRARY.projects;
+    const categories = [...new Set(projects.map((p) => p.category))];
+
+    projectFilters.replaceChildren();
+    ['all', ...categories].forEach((category) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'filter-btn';
+      btn.dataset.filter = category;
+      btn.textContent = category === 'all' ? 'All' : category;
+      if (category === 'all') btn.classList.add('active');
+      projectFilters.appendChild(btn);
+    });
+
+    projectGrid.replaceChildren(
+      ...projects.map((project) => {
+        const card = document.createElement('article');
+        card.className = 'project-card spotlight-card';
+        card.dataset.tilt = '';
+        card.dataset.category = project.category;
+        card.dataset.title = `${project.title} — ${project.issuer}`;
+        card.dataset.categoryLabel = project.category;
+        card.dataset.desc = project.desc;
+        card.dataset.role = project.role;
+        card.dataset.tech = (project.tech || []).join(',');
+        card.dataset.images = (project.imgs || []).map((img) => `library/${img}`).join(',');
+        card.dataset.live = project.live || '';
+        card.dataset.source = project.source || '';
+        card.dataset.reveal = '';
+
+        const media = document.createElement('div');
+        media.className = 'project-media';
+        const categoryTag = document.createElement('span');
+        categoryTag.className = 'project-category-tag';
+        categoryTag.textContent = project.category;
+        const slides = document.createElement('div');
+        slides.className = 'slides';
+        const img = document.createElement('img');
+        img.src = `library/${project.imgs[0]}`;
+        img.alt = `Tampilan ${project.title}`;
+        img.loading = 'lazy';
+        slides.appendChild(img);
+        media.append(categoryTag, slides);
+
+        const body = document.createElement('div');
+        body.className = 'project-body';
+        const titleRow = document.createElement('div');
+        titleRow.className = 'project-title-row';
+        const title = document.createElement('h3');
+        title.textContent = project.title;
+        titleRow.appendChild(title);
+        const desc = document.createElement('p');
+        desc.className = 'project-desc';
+        desc.textContent = project.desc;
+
+        const techBadges = document.createElement('div');
+        techBadges.className = 'tech-badges';
+        (project.tech || []).forEach((t) => {
+          const badge = document.createElement('span');
+          badge.className = 'tech-badge';
+          badge.textContent = t;
+          techBadges.appendChild(badge);
+        });
+
+        const links = document.createElement('div');
+        links.className = 'project-links';
+        const detailBtn = document.createElement('button');
+        detailBtn.type = 'button';
+        detailBtn.className = 'btn btn-ghost btn-sm';
+        detailBtn.dataset.openDetail = '';
+        detailBtn.textContent = 'Lihat Detail';
+        links.appendChild(detailBtn);
+
+        if (project.live) {
+          const liveBtn = document.createElement('a');
+          liveBtn.href = project.live;
+          liveBtn.target = '_blank';
+          liveBtn.rel = 'noopener';
+          liveBtn.className = 'btn btn-primary btn-sm';
+          liveBtn.textContent = 'Live Demo';
+          links.appendChild(liveBtn);
+        }
+
+        if (project.source) {
+          const sourceBtn = document.createElement('a');
+          sourceBtn.href = project.source;
+          sourceBtn.target = '_blank';
+          sourceBtn.rel = 'noopener';
+          sourceBtn.className = 'btn btn-outline btn-sm';
+          sourceBtn.textContent = 'Source Code';
+          links.appendChild(sourceBtn);
+        }
+
+        if (!project.live && !project.source) {
+          const note = document.createElement('span');
+          note.className = 'link-note';
+          note.textContent = 'Private project';
+          links.appendChild(note);
+        }
+
+        body.append(titleRow, desc, techBadges, links);
+        card.append(media, body);
+        return card;
+      })
+    );
+  }
+
   /* ---------- Sync counts from library/data.js ---------- */
   if (window.LIBRARY) {
     const totals = {
@@ -298,18 +410,16 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ---------- Project Filter with Anime.js ---------- */
-  const filterBtns = document.querySelectorAll('.filter-btn');
-  const projectCards = document.querySelectorAll('#projectGrid .project-card');
-
-  filterBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      filterBtns.forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
+  if (projectFilters && projectGrid) {
+    projectFilters.addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-btn');
+      if (!btn) return;
+      projectFilters.querySelectorAll('.filter-btn').forEach((b) => b.classList.toggle('active', b === btn));
       const filter = btn.dataset.filter;
       const visible = [];
 
-      projectCards.forEach((card) => {
-        const match = filter === 'all' || card.dataset.category === filter || card.classList.contains('coming-soon');
+      projectGrid.querySelectorAll('.project-card').forEach((card) => {
+        const match = filter === 'all' || card.dataset.category === filter;
         card.classList.toggle('hidden-card', !match);
         if (match) visible.push(card);
       });
@@ -321,12 +431,12 @@ document.addEventListener('DOMContentLoaded', () => {
           translateY: [14, 0],
           scale: [0.97, 1],
           duration: 420,
-          delay: anime.stagger(60),
+          delay: anime.stagger(55),
           easing: 'easeOutCubic',
         });
       }
     });
-  });
+  }
 
   /* ---------- Project Detail Modal ---------- */
   const modal = document.getElementById('projectModal');
