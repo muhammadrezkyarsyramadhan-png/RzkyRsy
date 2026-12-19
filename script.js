@@ -452,67 +452,102 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(tickRole, 2200);
   }
 
-  /* ---------- Scroll Reveal (Anime.js + fallback) ---------- */
+  /* ---------- Scroll Reveal (Anime.js bidirectional replay + fallback) ---------- */
   const staggerGrids = document.querySelectorAll('[data-stagger-grid]');
   const staggeredItems = new Set();
   staggerGrids.forEach((grid) => {
     grid.querySelectorAll('[data-reveal]').forEach((item) => staggeredItems.add(item));
   });
 
+  function playReveal(el) {
+    if (!hasAnime) {
+      el.classList.add('in-view');
+      return;
+    }
+    anime.remove(el);
+    if (el.classList.contains('bento-lead')) {
+      anime({ targets: el, opacity: [0, 1], translateX: [-32, 0], duration: 760, easing: 'easeOutExpo' });
+    } else if (el.classList.contains('terminal-card')) {
+      anime({ targets: el, opacity: [0, 1], translateX: [32, 0], scale: [0.97, 1], duration: 780, easing: 'easeOutExpo' });
+    } else if (el.classList.contains('section-head')) {
+      anime({ targets: el, opacity: [0, 1], translateY: [26, 0], scale: [0.96, 1], duration: 720, easing: 'easeOutExpo' });
+    } else if (el.classList.contains('lib-showcase')) {
+      anime({ targets: el, opacity: [0, 1], translateY: [32, 0], scale: [0.95, 1], duration: 780, easing: 'easeOutExpo' });
+    } else if (el.classList.contains('timeline-item')) {
+      anime({ targets: el, opacity: [0, 1], translateX: [-20, 0], duration: 640, easing: 'easeOutCubic' });
+    } else {
+      anime({ targets: el, opacity: [0, 1], translateY: [24, 0], duration: 680, easing: 'easeOutCubic' });
+    }
+  }
+
+  function resetReveal(el) {
+    if (!hasAnime) {
+      el.classList.remove('in-view');
+      return;
+    }
+    anime.remove(el);
+    el.style.opacity = '0';
+    if (el.classList.contains('bento-lead')) {
+      el.style.transform = 'translateX(-32px)';
+    } else if (el.classList.contains('terminal-card')) {
+      el.style.transform = 'translateX(32px) scale(0.97)';
+    } else if (el.classList.contains('timeline-item')) {
+      el.style.transform = 'translateX(-20px)';
+    } else {
+      el.style.transform = 'translateY(24px)';
+    }
+  }
+
   if ('IntersectionObserver' in window && !reducedMotion) {
-    // Staggered grids (Tech stack & tools)
+    // Staggered grids (Tech stack, tools & projects) — replay on re-enter
     const gridObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
           const cards = entry.target.querySelectorAll('[data-reveal]');
-          if (hasAnime) {
-            anime({
-              targets: cards,
-              opacity: [0, 1],
-              translateY: [22, 0],
-              scale: [0.96, 1],
-              duration: 680,
-              delay: anime.stagger(55),
-              easing: 'easeOutCubic',
-            });
+          if (entry.isIntersecting) {
+            if (hasAnime) {
+              anime.remove(cards);
+              anime({
+                targets: cards,
+                opacity: [0, 1],
+                translateY: [22, 0],
+                scale: [0.96, 1],
+                duration: 620,
+                delay: anime.stagger(48),
+                easing: 'easeOutCubic',
+              });
+            } else {
+              cards.forEach((c) => c.classList.add('in-view'));
+            }
           } else {
-            cards.forEach((c) => c.classList.add('in-view'));
+            if (hasAnime) {
+              anime.remove(cards);
+              cards.forEach((c) => {
+                c.style.opacity = '0';
+                c.style.transform = 'translateY(22px) scale(0.96)';
+              });
+            } else {
+              cards.forEach((c) => c.classList.remove('in-view'));
+            }
           }
-          gridObserver.unobserve(entry.target);
         });
       },
-      { threshold: 0.12 }
+      { threshold: 0.08, rootMargin: '0px 0px -4% 0px' }
     );
     staggerGrids.forEach((g) => gridObserver.observe(g));
 
-    // Individual reveal elements with varied entrance choreography
+    // Individual reveal elements — replay on scroll up & down
     const revealObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          const el = entry.target;
-          if (hasAnime) {
-            if (el.classList.contains('bento-lead')) {
-              anime({ targets: el, opacity: [0, 1], translateX: [-32, 0], duration: 800, easing: 'easeOutExpo' });
-            } else if (el.classList.contains('terminal-card')) {
-              anime({ targets: el, opacity: [0, 1], translateX: [32, 0], scale: [0.97, 1], duration: 820, easing: 'easeOutExpo' });
-            } else if (el.classList.contains('section-head')) {
-              anime({ targets: el, opacity: [0, 1], translateY: [28, 0], scale: [0.96, 1], duration: 760, easing: 'easeOutExpo' });
-            } else if (el.classList.contains('lib-showcase')) {
-              anime({ targets: el, opacity: [0, 1], translateY: [34, 0], scale: [0.95, 1], duration: 820, easing: 'easeOutExpo' });
-            } else if (el.classList.contains('timeline-item')) {
-              anime({ targets: el, opacity: [0, 1], translateX: [-20, 0], duration: 680, easing: 'easeOutCubic' });
-            } else {
-              anime({ targets: el, opacity: [0, 1], translateY: [24, 0], duration: 720, easing: 'easeOutCubic' });
-            }
+          if (entry.isIntersecting) {
+            playReveal(entry.target);
           } else {
-            el.classList.add('in-view');
+            resetReveal(entry.target);
           }
-          revealObserver.unobserve(el);
         });
       },
-      { threshold: 0.14 }
+      { threshold: 0.1, rootMargin: '0px 0px -4% 0px' }
     );
 
     document.querySelectorAll('[data-reveal]').forEach((el) => {
